@@ -1,0 +1,14 @@
+{
+  "contract_version": "1.0",
+  "scope_id": "scope-router-v1",
+  "version_tag": "v0.2.0-ewc-gem",
+  "artifact_sha256": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "promoted_from_sha256": "sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+  "outcome": "promoted",
+  "reason": "promoted_no_downgrade_gate_passed",
+  "brier_error": 0.042,
+  "ece_error": 0.051,
+  "fisher_divergence": 0.018,
+  "safety_violations": 0,
+  "recorded_at": "2026-01-15T00:00:00Z"
+}

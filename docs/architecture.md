@@ -1,8 +1,8 @@
 # Architecture
 
-OVCA is a three-crate Rust workspace with a file-based contract surface and
+OVCA is a four-crate Rust workspace with a file-based contract surface and
 synthetic examples. The design separates pre-intake admission, data
-compatibility, and workflow reduction.
+compatibility, workflow reduction, and continual adaptation guards.
 
 ## Components
 
@@ -11,6 +11,7 @@ compatibility, and workflow reduction.
 | ovca-types | Defines version 1.0 role, authority, evidence, decision, invocation, result, verification, review, audit, repair, budget, response, and event types |
 | ovca-workflow | Applies caller-supplied WorkflowEvent values to a deterministic state machine |
 | ovca-admission | Evaluates pre-intake AdmissionPolicy rules, canonical SHA-256 policy versions, Authority-bound AuthorizationMandate records, follow-up handback, and observe-mode calibration |
+| ovca-continual | Evaluates Analytical Diagonal Fisher EWC + GEM continual consolidation, Hypergraph Simplicial OOD invariants, No-Downgrade gating, and `N-2` generation-pinned rollback + clean delta migration |
 | contracts | Publishes closed Draft 2020-12 structural schemas and matching samples |
 | examples | Supplies complete event streams for three synthetic scenarios |
 
@@ -81,21 +82,41 @@ or ovca-workflow v1.0 wire contracts:
   `would_accept` without issuing a mandate in `observe` mode and keeping
   `unavailable` distinct from `ignore`.
 
+## Continual adaptation & topological OOD layer
+
+ovca-continual operates alongside ovca-admission and ovca-workflow without
+altering any v1.0 workflow or admission wire contracts:
+
+- CompactCalibratorHead provides exact analytical Bernoulli Diagonal Fisher EWC,
+  closed-form GEM half-space gradient projection, exact Fisher ellipsoid
+  trust-region clamping, Brier score, and 10-bin Binary ECE.
+- RelationGraph computes scope-isolated Hypergraph Simplicial OOD invariants
+  (`delta_beta_0` component bridges, 2-hop pairwise support deficit, bipartite
+  Levi cycle rank `beta_1_local`, disputed/regime conflict ratio, and foreign
+  seed detection).
+- ContinualConsolidator enforces a Champion-vs-Challenger No-Downgrade Gate
+  (`safety_violations == 0`) with bit-exact `serde_json/float_roundtrip`
+  `sha256:<64 hex>` digests and dual-tripwire `N-2` generation-pinned rollback
+  plus clean user delta migration.
+
 ## Dependency direction
 
 ~~~text
-      contracts and examples
-                |
-                v
-           ovca-types
-          /          \
-         v            v
-  ovca-admission   ovca-workflow
+          contracts and examples
+                    |
+                    v
+               ovca-types
+              /          \
+             v            v
+      ovca-admission   ovca-workflow
+             |
+             v
+       ovca-continual
 ~~~
 
-ovca-types has no dependency on ovca-admission or ovca-workflow. Both
-downstream crates consume the version 1.0 contracts without altering their wire
-format.
+ovca-types has no dependency on ovca-admission, ovca-workflow, or
+ovca-continual. Downstream crates consume the version 1.0 contracts without
+altering their wire format.
 
 The exact event transitions are documented in [System workflows](system-workflows.md).
 Trust assumptions are documented in [Security boundary](security-boundary.md),

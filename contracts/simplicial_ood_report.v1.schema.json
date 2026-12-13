@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovca.dev/contracts/simplicial_ood_report.v1.schema.json",
+  "title": "OVCA SimplicialOodReport v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "scope_id",
+    "seed_count",
+    "valid_seed_count",
+    "unknown_or_foreign_seeds",
+    "bridged_components",
+    "delta_beta_0",
+    "beta_1_local",
+    "unsupported_pair_ratio",
+    "disputed_or_regime_conflict_ratio",
+    "simplicial_ood_score",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "scope_id": { "type": "string", "minLength": 1 },
+    "seed_count": { "type": "integer", "minimum": 0 },
+    "valid_seed_count": { "type": "integer", "minimum": 0 },
+    "unknown_or_foreign_seeds": { "type": "integer", "minimum": 0 },
+    "bridged_components": { "type": "integer", "minimum": 0 },
+    "delta_beta_0": { "type": "integer", "minimum": 0 },
+    "beta_1_local": { "type": "integer", "minimum": 0 },
+    "unsupported_pair_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "disputed_or_regime_conflict_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "simplicial_ood_score": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "recorded_at": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovca.dev/contracts/continual_gate_report.v1.schema.json",
+  "title": "OVCA ContinualGateReport v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "scope_id",
+    "version_tag",
+    "artifact_sha256",
+    "promoted_from_sha256",
+    "outcome",
+    "reason",
+    "brier_error",
+    "ece_error",
+    "fisher_divergence",
+    "safety_violations",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "scope_id": { "type": "string", "minLength": 1 },
+    "version_tag": { "type": "string", "minLength": 1 },
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "promoted_from_sha256": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "outcome": { "enum": ["promoted", "rejected_no_downgrade"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "brier_error": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "ece_error": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "fisher_divergence": { "type": "number", "minimum": 0.0 },
+    "safety_violations": { "type": "integer", "minimum": 0 },
+    "recorded_at": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,23 +1,25 @@
-# OVCA Reference (`v0.2`) — คู่มือสถาปัตยกรรมและ Workflow ฉบับภาษาไทย
+# OVCA Reference (`v0.3`) — คู่มือสถาปัตยกรรมและ Workflow ฉบับภาษาไทย
 
 **[English (README.md)](README.md)** | **ภาษาไทย**
 
-OVCA คือชุดไลบรารีอ้างอิงสาธารณะแบบไม่ผูกติดโดเมน (Domain-Neutral Public Reference) พัฒนาด้วยภาษา Rust และ JSON Schema สำหรับ **กระบวนการทำงานหลายบทบาทที่ขับเคลื่อนด้วยหลักฐานจริง (Evidence-Bound Multi-Role Workflows)** และ **การคัดกรองสิทธิ์ก่อนรับงาน (Pre-Intake Admission Governance)**
+OVCA คือชุดไลบรารีอ้างอิงสาธารณะแบบไม่ผูกติดโดเมน (Domain-Neutral Public Reference) พัฒนาด้วยภาษา Rust และ JSON Schema สำหรับ **กระบวนการทำงานหลายบทบาทที่ขับเคลื่อนด้วยหลักฐานจริง (Evidence-Bound Multi-Role Workflows)**, **การคัดกรองสิทธิ์ก่อนรับงาน (Pre-Intake Admission Governance)** และ **การปรับตัวเรียนรู้อย่างปลอดภัยโดยไม่ลืมความเก่งเดิม (Safe Continual Adaptation)**
 
-ระบบออกแบบให้แยกความรับผิดชอบออกเป็น 2 ชั้นอย่างชัดเจน:
+ระบบออกแบบให้แยกความรับผิดชอบออกเป็น 3 ชั้นอย่างชัดเจน:
 1. **ชั้นคัดกรองสิทธิ์ก่อนรับงาน (`ovca-admission`):** คุมว่า *"ใครหรือเหตุการณ์ใดมีสิทธิ์สั่งเริ่มงานหรือขยายขอบเขตไฟล์"* (`Context != Authority`) พร้อมระบบทดลองวัดผลกติกาอัตโนมัติ (`Observe Mode`)
-2. **ชั้นลดรูปสถานะและตรวจสอบงาน (`ovca-types` และ `ovca-workflow`):** คุมว่า *"งานที่ถูกรับเข้ามาแล้วต้องผ่านการลงมือทำ ตรวจผล รีวิวอิสระ ตรวจสอบถ่วงดุล (Audit) และปิดงานอย่างไร"* โดยไม่ผูกกับผู้ให้บริการโมเดล AI เครือข่าย หรือฐานข้อมูลใดเป็นพิเศษ
+2. **ชั้นลดรูปสถานะและตรวจสอบงาน (`ovca-types` และ `ovca-workflow`):** คุมว่า *"งานที่ถูกรับเข้ามาแล้วต้องผ่านการลงมือทำ ตรวจผล รีวิวอิสระ ตรวจสอบถ่วงดุล (Audit) และปิดงานอย่างไร"* (`Execution != Judgment`)
+3. **ชั้นการเรียนรู้ต่อเนื่องและเกราะตรวจจับโครงสร้างแปลกปลอม (`ovca-continual`):** คุมว่า *"ตัวประเมินความมั่นใจภายในจะเรียนรู้สภาวะใหม่โดยไม่เขียนทับความจำเดิม จับความผิดปกติเชิงโครงสร้าง และดีดถอยรุ่น `N-2` อย่างปลอดภัยได้อย่างไร"* (`Adaptation != Forgetting / Drift`) โดยไม่ผูกกับผู้ให้บริการโมเดล AI เครือข่าย นาฬิกา หรือฐานข้อมูลใดเป็นพิเศษ
 
 ---
 
 ## 1. เป้าหมายและขอบเขตของระบบ (Purpose & System Boundary)
 
-ระบบอัตโนมัติและ AI Agent มักเกิดความผิดพลาดซ้ำซากใน 2 จุด:
+ระบบอัตโนมัติและ AI Agent มักเกิดความผิดพลาดซ้ำซากใน 3 จุด:
 
 1. **ความสับสนระหว่างบริบทกับอำนาจสั่งการ (`Context != Authority`):** การได้รับแจ้งเตือนจากกระทู้ที่ติดตามไว้ คอมเมนต์จากบอท สัญญาณจาก CI หรือข้อความคุยต่อที่ขอให้แก้ไฟล์นอกขอบเขต มักถูกตีความผิดว่าเป็นคำสั่งอนุมัติให้แก้ไขโค้ดทันที หรือมีการเปิดกติกาอัตโนมัติโดยไม่มีระยะสังเกตการณ์ (`Observe`)
 2. **ผู้ลงมือทำเป็นผู้ตรวจผ่านงานตัวเอง (`Execution != Judgment`):** เอเจนต์ตัวเดียวเป็นทั้งผู้เขียนโค้ด อ้างว่าทดสอบผ่าน และอนุมัติงานตัวเอง โดยขาดผู้รีวิวอิสระ ผู้ตรวจสอบถ่วงดุล (Auditor) เพดานการซ่อมงานที่ชัดเจน และสายโซ่หลักฐานที่ตรวจสอบย้อนหลังได้
+3. **การเรียนรู้เรื่องใหม่แล้วลืมของเก่าหรือเพี้ยนแบบไม่รู้ตัว (`Adaptation != Forgetting / Drift`):** การอัปเดตน้ำหนักบนสภาวะใหม่แบบตรงๆ มักเขียนทับพารามิเตอร์สำคัญของทักษะเก่าจนติดคอขวด `No-Downgrade Gate`, การเทียบคำศัพท์อย่างเดียวมองไม่เห็นความผิดปกติเชิงโครงสร้างแบบจับแพะชนแกะ และการถอยรุ่นเพียงขั้นเดียว (`N-1`) อาจไปหยุดอยู่บนรุ่นที่เริ่มปนเปื้อนไปแล้ว
 
-OVCA แก้ปัญหาทั้งสองจุดด้วย **State Machine แบบ Deterministic ในภาษา Rust** คู่กับ **JSON Schema (Draft 2020-12)** ที่ปฏิเสธฟิลด์แปลกปลอมทุกชนิด โดยทั้ง 3 crates ไม่มีโค้ดอ่านเขียนไฟล์ ต่อเครือข่าย อ่านนาฬิกาเครื่อง หรือรันคำสั่งภายนอกเอง ผู้เรียกใช้งานเป็นผู้ส่งข้อมูลและเหตุการณ์เข้ามาให้ไลบรารีตรวจสอบทั้งหมด
+OVCA แก้ปัญหาทั้งสามจุดด้วย **State Machine และคณิตศาสตร์แบบ Deterministic ในภาษา Rust** คู่กับ **JSON Schema (Draft 2020-12)** ที่ปฏิเสธฟิลด์แปลกปลอมทุกชนิด โดยทั้ง 4 crates ไม่มีโค้ดอ่านเขียนไฟล์ ต่อเครือข่าย อ่านนาฬิกาเครื่อง หรือรันคำสั่งภายนอกเอง ผู้เรียกใช้งานเป็นผู้ส่งข้อมูลและเหตุการณ์เข้ามาให้ไลบรารีตรวจสอบทั้งหมด
 
 ---
 
@@ -52,6 +54,7 @@ flowchart TD
 | `rust/ovca-types` | โครงสร้างสัญญา `v1.0` (`Authority`, `Evidence`, `RoleInvocation`, `RoleResult`, `VerificationOutcome`, `ReviewPacket`, `AuditPacket`, `RepairDirective`, `ExecutionBudget`, `FinalResponse`, `WorkflowEvent`) และกฎ `Validate` |
 | `rust/ovca-workflow` | ตัวลดรูปสถานะ `WorkflowReducer` แบบ transactional และฟังก์ชันกู้คืนสถานะสาธารณะ `recover_public` |
 | `rust/ovca-admission` | นโยบายคัดกรอง `AdmissionPolicy`, การคำนวณ `policy_version` ด้วย SHA-256 (FIPS 180-4), `AuthorizationMandate`, `revalidate_mandate`, `evaluate_followup` (`HandbackRecord`) และ `evaluate_proactive_admission` (`off \| observe \| auto`) |
+| `rust/ovca-continual` | ระบบเรียนรู้ต่อเนื่องแบบไม่ลืม (`Analytical Diagonal Fisher EWC + Closed-Form GEM + Fisher Trust-Region`), `10-bin ECE`, `Hypergraph Simplicial OOD` ใน Pure Rust, ประตู `No-Downgrade Gate` และวงแหวนถอยรุ่น `N-2` + คัดกรอง Delta สะอาด |
 | `contracts/` | เอกสาร Draft 2020-12 JSON Schemas (`*.v1.schema.json`) และข้อมูลตัวอย่าง (`contracts/samples/*.v1.sample.json`) |
 | `examples/` | ตัวอย่างสายโซ่เหตุการณ์ครบวงจร 3 สถานการณ์ ([pass.json](examples/pass.json), [repair_then_pass.json](examples/repair_then_pass.json), [disagreement_escalation.json](examples/disagreement_escalation.json)) |
 | `docs/` | [Architecture](docs/architecture.md), [System workflows](docs/system-workflows.md), [Security boundary](docs/security-boundary.md), [Limitations](docs/limitations.md), [Agent inventory](docs/operations/agent-inventory.md) และบันทึกการตัดสินใจสถาปัตยกรรม (`docs/adr/`) |
@@ -60,7 +63,7 @@ flowchart TD
 
 ---
 
-## 3. อธิบายเจาะลึกทั้ง 7 Workflows พร้อม Flowchart
+## 3. อธิบายเจาะลึกทั้ง 9 Workflows พร้อม Flowchart
 
 ### Workflow 1: การคัดกรองงานอัตโนมัติและโหมดสังเกตการณ์ (`Proactive Admission & Observe Mode`)
 
@@ -203,6 +206,46 @@ flowchart LR
     PR --> CI["GitHub Actions (windows-latest): fmt / check / test / clippy --locked"]
     CI -->|"ผ่านครบทุกขั้น"| Merge["ผู้ดูแลตรวจทานและ Merge เข้า main"]
     Merge --> Inv["บันทึกหลักฐานผลลัพธ์ลง docs/operations/agent-inventory.md"]
+```
+
+---
+
+### Workflow 8: การเรียนรู้ต่อเนื่องแบบกันลืมด้วย Diagonal Fisher EWC และ GEM (`ovca-continual`)
+
+- **วัตถุประสงค์:** อัปเกรดน้ำหนักตัวประเมินความมั่นใจภายในข้ามสภาวะ (Regime Shifts) ได้ต่อเนื่องโดยไม่เขียนทับพารามิเตอร์สำคัญของทักษะเดิมและไม่ติดคอขวด `No-Downgrade Gate`
+- **จุดเข้าใช้งาน:** `ContinualConsolidator::consolidate_and_gate` ใน `rust/ovca-continual/src/consolidation.rs`
+- **กฎคณิตศาสตร์หลัก:**
+  - **Analytical Diagonal Fisher EWC:** คำนวณความสำคัญพารามิเตอร์แบบแม่นยำด้วย `F_i = E[p(1-p) * (d(logit/T)/d theta_i)^2]` และสะสมความโค้งข้ามรุ่นด้วย Online EWC (`F*_new = gamma * F*_old + F_curr`)
+  - **Closed-Form GEM Half-Space Projection:** ตัดทิศทาง Gradient ที่ขัดกับชุดตัวอย่างอ้างอิงในอดีต (`<g, g_ref> >= 0`) พร้อมบังคับขอบเขตวงรีฟิชเชอร์ (`Delta_theta^T F_K Delta_theta <= eps^2_EWC`)
+  - **ค่าแฮช SHA-256 แบบ Bit-Exact:** เปิดใช้ `serde_json/float_roundtrip` เพื่อให้ทศนิยม `f64` ใน `ModelSnapshot` ผ่านการบันทึกและโหลด JSON/JSONB ได้ค่า `sha256:<64 hex>` ตรงกันทุกบิต
+
+```mermaid
+flowchart TD
+    Deltas["Verified Deltas (ข้อมูลสภาวะใหม่)"] --> Train["CompactCalibratorHead: Diagonal Fisher EWC + GEM Half-Space Projection"]
+    Anchors["Stratified GEM Anchors + Fisher Diagonal F_K"] --> Train
+    Train --> Clamp["ล็อกกรอบวงรีฟิชเชอร์ (Delta^T F_K Delta <= eps^2)"]
+    Clamp --> Gate{"ผ่าน No-Downgrade Gate (safety_violations == 0, Brier และ ECE ไม่แย่ลง)?"}
+    Gate -->|"ไม่ผ่าน"| Rej["ContinualGateReport (outcome = rejected_no_downgrade)"]
+    Gate -->|"ผ่าน"| Acc["สะสม Online EWC F_new + จัดชั้น Anchors + สร้าง SHA-256"]
+    Acc --> Prom["เลื่อนรุ่นเป็น Active Champion และเก็บรุ่นเดิมลง History Stack"]
+```
+
+---
+
+### Workflow 9: เกราะตรวจจับคู่ ECE + Hypergraph Simplicial OOD และการถอยรุ่น `N-2` (`ovca-continual`)
+
+- **วัตถุประสงค์:** ดักจับทั้งอาการมั่นใจเกินจริง (`10-bin ECE`) และความแปลกปลอมเชิงโครงสร้าง (`Hypergraph Simplicial OOD`: การเชื่อมข้าม Component `delta_beta_0`, การขาดความสัมพันธ์ 2-hop, วงจรขัดแย้ง/ผิด Regime `beta_1_local` และโหนดต่าง Scope) แล้วดีดถอยข้ามรุ่น `N-1` ที่อาจเริ่มปนเปื้อนกลับไปยังฐานสะอาด `N-2` พร้อมคัดเฉพาะ Delta ที่สะอาดกลับมาเล่นซ้ำ
+- **จุดเข้าใช้งาน:** `RelationGraph::analyze_simplicial_ood` และ `ContinualConsolidator::guard_ece_and_ood_auto_rollback_n2`
+
+```mermaid
+flowchart TD
+    Seeds["Seed Nodes + Current Regime"] --> OOD["RelationGraph::analyze_simplicial_ood (delta_beta_0, beta_1_local, foreign seeds)"]
+    OOD --> Check{"safety_violations > 0 หรือ ECE เกินเพดาน หรือ simplicial_ood เกินเพดาน?"}
+    Check -->|"ปกติ (Healthy)"| Keep["คง Active Champion เดิมไว้ (ไม่ถอยรุ่น)"]
+    Check -->|"พุ่งเกินเพดาน (Tripwire!)"| Reset["ดีดกลับรุ่น N-2 ทันที (ข้าม N-1 ที่อาจติดพิษ)"]
+    Reset --> Filter["กักกัน Delta ที่ล้มเหลว / ไม่ปลอดภัย / Brier สูง"]
+    Filter --> Replay["เล่นซ้ำเฉพาะ Clean Deltas บนฐาน N-2 ผ่าน EWC + GEM"]
+    Replay --> Report["ออกรายงาน N2RollbackReport (contract_version = 1.0)"]
 ```
 
 ---
