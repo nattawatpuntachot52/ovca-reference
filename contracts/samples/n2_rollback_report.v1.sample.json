@@ -1,0 +1,12 @@
+{
+  "contract_version": "1.0",
+  "scope_id": "scope-router-v1",
+  "trigger": "simplicial_ood_spike",
+  "restored_anchor_version": "v1.0.0-clean",
+  "active_version_after_migration": "v1.3.0-migrated",
+  "replayed_clean_deltas": 2,
+  "quarantined_deltas": 1,
+  "fisher_divergence": 0.012,
+  "topological_ood_score": 0.72,
+  "recorded_at": "2026-01-15T00:10:00Z"
+}

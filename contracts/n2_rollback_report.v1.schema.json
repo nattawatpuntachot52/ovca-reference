@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ovca.dev/contracts/n2_rollback_report.v1.schema.json",
+  "title": "OVCA N2RollbackReport v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "scope_id",
+    "trigger",
+    "restored_anchor_version",
+    "active_version_after_migration",
+    "replayed_clean_deltas",
+    "quarantined_deltas",
+    "fisher_divergence",
+    "topological_ood_score",
+    "recorded_at"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0" },
+    "scope_id": { "type": "string", "minLength": 1 },
+    "trigger": {
+      "enum": ["ece_spike", "simplicial_ood_spike", "safety_violation", "explicit_n2"]
+    },
+    "restored_anchor_version": { "type": "string", "minLength": 1 },
+    "active_version_after_migration": { "type": "string", "minLength": 1 },
+    "replayed_clean_deltas": { "type": "integer", "minimum": 0 },
+    "quarantined_deltas": { "type": "integer", "minimum": 0 },
+    "fisher_divergence": { "type": "number", "minimum": 0.0 },
+    "topological_ood_score": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "recorded_at": { "type": "string", "minLength": 1 }
+  }
+}

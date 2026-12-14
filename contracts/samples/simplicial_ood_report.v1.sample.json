@@ -1,0 +1,14 @@
+{
+  "contract_version": "1.0",
+  "scope_id": "scope-router-v1",
+  "seed_count": 2,
+  "valid_seed_count": 2,
+  "unknown_or_foreign_seeds": 0,
+  "bridged_components": 2,
+  "delta_beta_0": 1,
+  "beta_1_local": 0,
+  "unsupported_pair_ratio": 1.0,
+  "disputed_or_regime_conflict_ratio": 0.0,
+  "simplicial_ood_score": 0.65,
+  "recorded_at": "2026-01-15T00:05:00Z"
+}

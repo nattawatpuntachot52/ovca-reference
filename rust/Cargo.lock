@@ -25,6 +25,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ovca-continual"
+version = "0.3.0"
+dependencies = [
+ "ovca-admission",
+ "ovca-types",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "ovca-types"
 version = "0.1.0"
 dependencies = [

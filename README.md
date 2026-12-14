@@ -1,21 +1,22 @@
-# OVCA Reference (`v0.2`)
+# OVCA Reference (`v0.3`)
 
 **English** | **[ภาษาไทย (README.th.md)](README.th.md)**
 
-OVCA is a public, domain-neutral Rust and JSON Schema reference for **evidence-bound multi-role workflows** and **pre-intake admission governance**.
+OVCA is a public, domain-neutral Rust and JSON Schema reference for **evidence-bound multi-role workflows**, **pre-intake admission governance**, and **safe continual adaptation**.
 
-It separates **who may initiate or expand work** (`ovca-admission`) from **how accepted work is executed, verified, reviewed, counterchecked, and finalized** (`ovca-types` and `ovca-workflow`)—without coupling the reference model to any specific LLM provider, network service, or storage backend.
+It separates **who may initiate or expand work** (`ovca-admission`), **how accepted work is executed, verified, reviewed, counterchecked, and finalized** (`ovca-types` and `ovca-workflow`), and **how internal calibrators evolve safely across regime shifts without catastrophic forgetting or topological OOD drift** (`ovca-continual`)—without coupling the reference model to any specific LLM provider, network service, clock, or storage backend.
 
 ---
 
 ## 1. Purpose & System Boundary
 
-Automated coding and research harnesses commonly fail at two boundaries:
+Automated coding and research harnesses commonly fail at three boundaries:
 
 1. **Pre-Intake Boundary (`Context != Authority`):** Subscribed thread comments, bot notifications, CI webhooks, or follow-up requests that widen file scope are treated as implicit permission to mutate a repository, or uncalibrated proactive rules are enabled without an observation phase.
 2. **Post-Intake Boundary (`Execution != Judgment`):** A single agent writes changes, claims tests passed, and approves its own work without independent review, audit countercheck, bounded repair budgets, or verifiable evidence lineage.
+3. **Continual Adaptation Boundary (`Adaptation != Forgetting / Drift`):** Naive weight updates on new regimes overwrite critical parameters for earlier skills (causing catastrophic forgetting or No-Downgrade deadlocks), pointwise lexical novelty misses combinatorial cross-component OOD anomalies, and single-step (`N-1`) rollbacks can land on an already-tainted generation.
 
-OVCA models both boundaries as **pure, synchronous, deterministic Rust state transitions** backed by closed Draft 2020-12 JSON Schemas. None of the workspace crates receives filesystem, network, clock, credential, persistence, or role-execution capabilities; callers supply events, policies, timestamps, and identifiers.
+OVCA models all three boundaries as **pure, synchronous, deterministic Rust state transitions** backed by closed Draft 2020-12 JSON Schemas. None of the workspace crates receives filesystem, network, clock, credential, persistence, or role-execution capabilities; callers supply events, policies, relation graphs, timestamps, and identifiers.
 
 ---
 
@@ -50,6 +51,7 @@ flowchart TD
 | `rust/ovca-types` | Version `1.0` contracts (`Authority`, `Evidence`, `RoleInvocation`, `RoleResult`, `VerificationOutcome`, `ReviewPacket`, `AuditPacket`, `RepairDirective`, `ExecutionBudget`, `FinalResponse`, `WorkflowEvent`) and `Validate` rules |
 | `rust/ovca-workflow` | Transactional `WorkflowReducer`, `WorkflowPhase` state machine, and privacy-minimized `recover_public` helper |
 | `rust/ovca-admission` | Pre-intake `AdmissionPolicy`, pure-Rust FIPS 180-4 SHA-256 `policy_version`, `AuthorizationMandate`, `revalidate_mandate`, `evaluate_followup` (`HandbackRecord`), and `evaluate_proactive_admission` (`off \| observe \| auto`) |
+| `rust/ovca-continual` | Offline consolidation (`Analytical Diagonal Fisher EWC + Closed-Form GEM + Fisher Trust-Region`), 10-bin `ECE`, pure-Rust `Hypergraph Simplicial OOD`, No-Downgrade Gate, and `N-2` rollback + clean delta migration |
 | `contracts/` | Closed Draft 2020-12 JSON Schemas (`*.v1.schema.json`) and synthetic samples (`contracts/samples/*.v1.sample.json`) |
 | `examples/` | Complete synthetic `WorkflowEvent` streams ([pass.json](examples/pass.json), [repair_then_pass.json](examples/repair_then_pass.json), [disagreement_escalation.json](examples/disagreement_escalation.json)) |
 | `docs/` | [Architecture](docs/architecture.md), [System workflows](docs/system-workflows.md), [Security boundary](docs/security-boundary.md), [Limitations](docs/limitations.md), [Agent inventory](docs/operations/agent-inventory.md), and ADRs (`docs/adr/`) |
@@ -58,7 +60,7 @@ flowchart TD
 
 ---
 
-## 3. Detailed Workflow Guide (7 Workflows)
+## 3. Detailed Workflow Guide (9 Workflows)
 
 ### Workflow 1: Proactive Admission & Observe-Mode Calibration (`ovca-admission`)
 
@@ -201,6 +203,46 @@ flowchart LR
     PR --> CI["GitHub Actions (windows-latest): fmt / check / test / clippy --locked"]
     CI -->|"All checks green"| Merge["Maintainer Review & Merge to main"]
     Merge --> Inv["Record Verified Outcome in docs/operations/agent-inventory.md"]
+```
+
+---
+
+### Workflow 8: Continual Consolidation with Diagonal Fisher EWC & GEM (`ovca-continual`)
+
+- **Purpose:** Evolve compact internal calibrators across sequential regime shifts without overwriting critical weights for earlier regimes or deadlocking the No-Downgrade Gate.
+- **Entrypoint:** `ContinualConsolidator::consolidate_and_gate` in `rust/ovca-continual/src/consolidation.rs`
+- **Mathematical Invariants:**
+  - **Analytical Diagonal Fisher EWC:** Protects high-curvature weights via `F_i = E[p(1-p) * (d(logit/T)/d theta_i)^2]` with `O(P)` Online EWC accumulation (`F*_new = gamma * F*_old + F_curr`).
+  - **Closed-Form GEM Half-Space Projection:** Projects out update directions opposing stratified past anchors (`<g, g_ref> >= 0`) and enforces the exact Fisher ellipsoid clamp (`Delta_theta^T F_K Delta_theta <= eps^2_EWC`).
+  - **Bit-Exact SHA-256 Artifacts:** Uses `serde_json/float_roundtrip` and internal SHA-256 (`sha256:<64 hex>`) so promoted `ModelSnapshot` digests round-trip identically across JSON/JSONB storage.
+
+```mermaid
+flowchart TD
+    Deltas["Verified Deltas (New Regime)"] --> Train["CompactCalibratorHead: Diagonal Fisher EWC + GEM Half-Space Projection"]
+    Anchors["Stratified GEM Past Anchors + Fisher Diagonal F_K"] --> Train
+    Train --> Clamp["Fisher Ellipsoid Trust-Region Clamp (Delta^T F_K Delta <= eps^2)"]
+    Clamp --> Gate{"No-Downgrade Gate (safety_violations == 0, Brier & ECE held)?"}
+    Gate -->|"No"| Rej["ContinualGateReport (outcome = rejected_no_downgrade)"]
+    Gate -->|"Yes"| Acc["Accumulate Online EWC F_new + Stratify Anchors + SHA-256 Digest"]
+    Acc --> Prom["Promote Active Champion & Push Previous Snapshot onto History Stack"]
+```
+
+---
+
+### Workflow 9: Dual-Tripwire ECE & Hypergraph Simplicial OOD `N-2` Rollback (`ovca-continual`)
+
+- **Purpose:** Detect both calibration drift (`10-bin ECE`) and structural/combinatorial OOD (`Hypergraph Simplicial OOD`: Betti-0 component bridge jumps `delta_beta_0`, 2-hop pairwise support deficit, disputed/regime-conflicting bipartite cycles `beta_1_local`, and foreign-scope seeds), then reset cleanly past a potentially tainted `N-1` generation to `N-2` while preserving verified clean deltas.
+- **Entrypoints:** `RelationGraph::analyze_simplicial_ood` and `ContinualConsolidator::guard_ece_and_ood_auto_rollback_n2`
+
+```mermaid
+flowchart TD
+    Seeds["Active Seed Nodes + Current Regime"] --> OOD["RelationGraph::analyze_simplicial_ood (delta_beta_0, beta_1_local, foreign seeds)"]
+    OOD --> Check{"safety_violations > 0 OR ECE > thr OR simplicial_ood > thr?"}
+    Check -->|"No (Healthy)"| Keep["Keep Active Champion (No Rollback)"]
+    Check -->|"Yes (Tripwire!)"| Reset["Atomic N-2 Rollback (Skip Tainted N-1 -> Restore Pinned N-2)"]
+    Reset --> Filter["Quarantine Failed / Unsafe / High-Brier Deltas"]
+    Filter --> Replay["Replay Verified Clean Deltas onto N-2 via EWC + GEM"]
+    Replay --> Report["Emit N2RollbackReport (contract_version = 1.0)"]
 ```
 
 ---

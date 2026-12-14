@@ -17,6 +17,11 @@ stream. Its security properties stop at that boundary.
   prevents bot or CI triggers from holding explicit mandates, returns
   HandbackRecord on out-of-scope follow-ups, and separates `unavailable`
   evaluator failures from `ignore` decisions.
+- ovca-continual enforces `safety_violations == 0` on promoted snapshots,
+  bounds parameter updates within exact Diagonal Fisher trust regions and
+  GEM non-interfering half-spaces, computes scope-isolated Hypergraph
+  Simplicial OOD scores, and isolates clean verified deltas from unsafe or
+  high-Brier observations during `N-2` rollback migration.
 
 These checks protect the internal consistency of caller-supplied values. They do
 not prove that a caller, actor, timestamp, source, or evidence statement is

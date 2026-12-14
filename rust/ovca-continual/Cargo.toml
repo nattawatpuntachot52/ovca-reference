@@ -1,0 +1,17 @@
+[package]
+name = "ovca-continual"
+version = "0.3.0"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Domain-neutral pure-Rust continual consolidation (Diagonal Fisher EWC + GEM), Hypergraph Simplicial OOD, and N-2 generation-pinned rollback contracts"
+
+[dependencies]
+ovca-admission = { path = "../ovca-admission" }
+ovca-types = { path = "../ovca-types" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
